@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Resume Screening System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0; --white: #ffffff; --primary: #1a1a2e;
+    --accent: #4f46e5; --accent-light: #eef2ff; --accent-mid: #6366f1;
+    --success: #059669; --success-light: #d1fae5;
+    --warning: #d97706; --warning-light: #fef3c7;
+    --danger: #dc2626; --danger-light: #fee2e2;
+    --muted: #6b7280; --border: #e5e3dc; --card: #ffffff; --text: #111827;
+    --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
+    --radius: 10px; --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  nav { background: var(--primary); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 58px; position: sticky; top: 0; z-index: 100; }
+  .nav-brand { color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .nav-brand span { background: var(--accent); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links button { background: transparent; border: none; color: rgba(255,255,255,0.65); font-family: var(--font); font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: all 0.15s; }
+  .nav-links button:hover, .nav-links button.active { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .nav-user { color: rgba(255,255,255,0.7); font-size: 13px; }
+  .btn-logout { background: rgba(255,255,255,0.1); border: none; color: #fff; font-family: var(--font); font-size: 13px; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .login-wrap { min-height: calc(100vh - 58px); display: flex; align-items: center; justify-content: center; padding: 2rem; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%); }
+  .login-box { background: var(--white); border-radius: 14px; width: 100%; max-width: 420px; padding: 2.5rem 2rem; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .login-logo { text-align: center; margin-bottom: 1.75rem; }
+  .login-logo h1 { font-size: 22px; font-weight: 600; color: var(--primary); }
+  .login-logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tab-switch { display: flex; background: var(--bg); border-radius: 8px; padding: 3px; margin-bottom: 1.5rem; }
+  .tab-switch button { flex: 1; border: none; background: transparent; font-family: var(--font); font-size: 13px; font-weight: 500; padding: 7px; border-radius: 6px; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+  .tab-switch button.active { background: var(--white); color: var(--primary); box-shadow: var(--shadow); }
+
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--font); font-size: 14px; color: var(--text); background: var(--white); outline: none; transition: border 0.15s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; padding: 11px; border-radius: var(--radius); font-family: var(--font); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-primary:hover { background: var(--accent-mid); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .page-header { margin-bottom: 1.75rem; }
+  .page-header h2 { font-size: 20px; font-weight: 600; color: var(--primary); }
+  .page-header p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; box-shadow: var(--shadow); }
+  .card + .card { margin-top: 1rem; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .stat-card .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .stat-card .stat-val { font-size: 26px; font-weight: 600; color: var(--primary); margin-top: 2px; }
+  .stat-card .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 9px 12px; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .badge-success { background: var(--success-light); color: var(--success); }
+  .badge-warning { background: var(--warning-light); color: var(--warning); }
+  .badge-danger { background: var(--danger-light); color: var(--danger); }
+  .badge-gray { background: #f3f4f6; color: var(--muted); }
+
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar { flex: 1; height: 5px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 99px; }
+  .score-num { font-size: 12px; font-weight: 500; font-family: var(--mono); color: var(--text); min-width: 34px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .job-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; box-shadow: var(--shadow); }
+  .job-card h3 { font-size: 15px; font-weight: 600; color: var(--primary); }
+  .job-card .job-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .job-card .job-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 11px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 3px 8px; border-radius: 5px; }
+  .job-card .job-footer { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; }
+
+  .btn-sm { background: var(--accent-light); color: var(--accent); border: none; padding: 6px 14px; border-radius: 6px; font-family: var(--font); font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-sm:hover { background: var(--accent); color: #fff; }
+  .btn-sm-outline { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 6px 14px; border-radius: 6px; font-family: var(--font); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-sm-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  .upload-area { border: 2px dashed var(--border); border-radius: var(--radius); padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--bg); }
+  .upload-area:hover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-area .upload-icon { font-size: 36px; margin-bottom: 8px; }
+  .upload-area p { font-size: 13px; color: var(--muted); }
+  .upload-area strong { color: var(--accent); }
+
+  .section-title { font-size: 14px; font-weight: 600; color: var(--primary); margin-bottom: 0.75rem; }
+  .filter-row { display: flex; gap: 10px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+  .filter-row input, .filter-row select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--font); font-size: 13px; background: var(--white); color: var(--text); outline: none; }
+  .filter-row input { flex: 1; min-width: 180px; }
+  .filter-row input:focus, .filter-row select:focus { border-color: var(--accent); }
+
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 1rem; }
+  .alert-success { background: var(--success-light); color: var(--success); }
+  .alert-error { background: var(--danger-light); color: var(--danger); }
+
+  .steps { display: flex; gap: 0; margin-bottom: 2rem; }
+  .step { flex: 1; text-align: center; position: relative; }
+  .step::before { content: ''; position: absolute; top: 14px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
+  .step:last-child::before { display: none; }
+  .step-circle { width: 28px; height: 28px; border-radius: 50%; background: var(--border); color: var(--muted); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+  .step.done .step-circle { background: var(--accent); color: #fff; }
+  .step-label { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .step.done .step-label { color: var(--accent); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 14px; padding: 2rem; width: 90%; max-width: 500px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 1.25rem; color: var(--primary); }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.5rem; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 700px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar" style="display:none">
+  <div class="nav-brand">ResumeAI <span>AI</span></div>
+  <div class="nav-links">
+    <button onclick="showPage('dashboard')" id="nav-dashboard">Dashboard</button>
+    <button onclick="showPage('jobs')" id="nav-jobs">Jobs</button>
+    <button onclick="showPage('candidates')" id="nav-candidates">Candidates</button>
+    <button onclick="showPage('upload')" id="nav-upload">Upload Resume</button>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- LOGIN -->
+<div class="page active" id="page-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">
+        <h1>ResumeAI</h1>
+        <p>AI-Based Resume Screening System</p>
+      </div>
+      <div class="tab-switch">
+        <button class="active" onclick="switchTab('hr')">HR Login</button>
+        <button onclick="switchTab('candidate')">Candidate Login</button>
+      </div>
+      <div id="login-alert"></div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="login-email" value="hr@company.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" value="password"/>
+      </div>
+      <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+      <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px;">
+        HR demo: hr@company.com / password<br>
+        Candidate demo: candidate@email.com / password
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page" id="page-dashboard">
+  <div class="container">
+    <div class="page-header"><h2>Dashboard</h2><p>Overview of recruitment activity</p></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-val" id="stat-jobs">—</div><div class="stat-sub" id="stat-open-jobs">Loading...</div></div>
+      <div class="stat-card"><div class="stat-label">Resumes Received</div><div class="stat-val" id="stat-apps">—</div><div class="stat-sub">Total applications</div></div>
+      <div class="stat-card"><div class="stat-label">Shortlisted</div><div class="stat-val" id="stat-short">—</div><div class="stat-sub">Ready for interview</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Match Score</div><div class="stat-val" id="stat-score">—</div><div class="stat-sub">Across all roles</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title">Recent Applications</div>
+        <div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Role</th><th>Score</th><th>Status</th></tr></thead><tbody id="recent-apps-body"><tr><td colspan="4" style="color:var(--muted);text-align:center;padding:1.5rem;">Loading...</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Applications by Role</div>
+        <div id="bar-chart" style="padding-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JOBS -->
+<div class="page" id="page-jobs">
+  <div class="container">
+    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div><h2>Job Postings</h2><p>Manage open positions</p></div>
+      <button class="btn-sm" id="post-job-btn" onclick="openModal('modal-addjob')" style="margin-top:4px;display:none">+ Post New Job</button>
+    </div>
+    <div class="filter-row">
+      <input type="text" placeholder="Search jobs..." oninput="filterJobs(this.value)"/>
+    </div>
+    <div id="jobs-list" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;"></div>
+  </div>
+</div>
+
+<!-- CANDIDATES -->
+<div class="page" id="page-candidates">
+  <div class="container">
+    <div class="page-header"><h2>Candidates</h2><p>Ranked by AI match score</p></div>
+    <div class="filter-row">
+      <input type="text" id="cand-search" placeholder="Search name..." oninput="filterCandidates()"/>
+      <select id="cand-job" onchange="filterCandidates()">
+        <option value="">All Roles</option>
+      </select>
+      <select id="cand-status" onchange="filterCandidates()">
+        <option value="">All Statuses</option>
+        <option>Shortlisted</option>
+        <option>Review</option>
+        <option>Rejected</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Candidate</th><th>Role</th><th>Skills</th><th>Match Score</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="candidates-body"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:1.5rem;">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD -->
+<div class="page" id="page-upload">
+  <div class="container" style="max-width:620px;">
+    <div class="page-header"><h2>Upload Resume</h2><p>Submit your application</p></div>
+    <div class="steps">
+      <div class="step done" id="step1"><div class="step-circle">1</div><div class="step-label">Details</div></div>
+      <div class="step" id="step2"><div class="step-circle">2</div><div class="step-label">Upload</div></div>
+      <div class="step" id="step3"><div class="step-circle">3</div><div class="step-label">Done</div></div>
+    </div>
+
+    <div id="upload-step-1">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:1rem;">Personal Details</div>
+        <div class="form-group"><label>Full Name</label><input type="text" id="up-name" placeholder="Your full name"/></div>
+        <div class="form-group"><label>Email</label><input type="email" id="up-email" placeholder="your@email.com"/></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="up-phone" placeholder="+91 9876543210"/></div>
+        <div class="form-group">
+          <label>Applying For</label>
+          <select id="up-role"></select>
+        </div>
+        <button class="btn-primary" onclick="uploadStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <div id="upload-step-2" style="display:none;">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:1rem;">Upload Resume</div>
+        <div class="upload-area" onclick="document.getElementById('file-input').click()">
+          <div class="upload-icon">📄</div>
+          <p><strong>Click to upload</strong> or drag and drop</p>
+          <p style="margin-top:4px;font-size:12px;">PDF or DOCX · Max 5MB</p>
+          <input type="file" id="file-input" style="display:none" accept=".pdf,.docx,.txt" onchange="fileSelected(this)"/>
+        </div>
+        <div id="file-info" style="display:none;margin-top:10px;" class="alert alert-success"></div>
+        <div id="upload-alert" style="margin-top:8px;"></div>
+        <button class="btn-primary" id="submit-btn" style="margin-top:1rem;" onclick="submitApplication()">Submit Application →</button>
+      </div>
+    </div>
+
+    <div id="upload-step-3" style="display:none;">
+      <div class="card" style="text-align:center;padding:3rem 2rem;">
+        <div style="font-size:52px;margin-bottom:12px;">✅</div>
+        <h3 style="font-size:18px;font-weight:600;color:var(--primary);">Application Submitted!</h3>
+        <p style="color:var(--muted);margin-top:8px;font-size:13px;">Your resume has been received and screened by our AI. You'll hear back within 3–5 business days.</p>
+        <div style="margin-top:1.5rem;background:var(--bg);border-radius:8px;padding:1rem;text-align:left;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;color:var(--muted);"><span>Application ID</span><span id="done-id" style="color:var(--accent);font-family:var(--mono);font-weight:500;"></span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0;color:var(--muted);"><span>AI Match Score</span><span id="done-score" style="color:var(--text);font-weight:500;"></span></div>
+          <div style="padding:6px 0;color:var(--muted);">Skills Detected<div id="done-skills" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;"></div></div>
+        </div>
+        <button class="btn-primary" style="margin-top:1.5rem;" onclick="resetUpload()">Submit Another</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD JOB -->
+<div class="modal-overlay" id="modal-addjob">
+  <div class="modal">
+    <h3>Post New Job</h3>
+    <div class="form-group"><label>Job Title</label><input type="text" id="new-job-title" placeholder="e.g. ML Engineer"/></div>
+    <div class="form-group"><label>Department</label>
+      <select id="new-job-dept"><option>Engineering</option><option>Data Science</option><option>Design</option><option>Management</option></select>
+    </div>
+    <div class="form-group"><label>Required Skills (comma separated)</label><input type="text" id="new-job-skills" placeholder="Python, TensorFlow, NLP"/></div>
+    <div class="form-group"><label>Experience</label>
+      <select id="new-job-exp"><option>0-1 years</option><option>1-3 years</option><option>3-5 years</option><option>5+ years</option></select>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="new-job-desc" rows="3" placeholder="Brief description..."></textarea></div>
+    <div id="job-alert"></div>
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="closeModal('modal-addjob')">Cancel</button>
+      <button class="btn-sm" onclick="addJob()">Post Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CANDIDATE DETAIL -->
+<div class="modal-overlay" id="modal-candidate">
+  <div class="modal">
+    <h3 id="modal-cand-name"></h3>
+    <div id="modal-cand-body"></div>
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="closeModal('modal-candidate')">Close</button>
+      <button class="btn-sm" id="modal-shortlist-btn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let currentUser = null;
+let allCandidates = [];
+let allJobs = [];
+
+// ── HELPERS ──
+function api(path, opts={}) {
+  return fetch(API + path, { credentials: 'include', headers: {'Content-Type':'application/json'}, ...opts })
+    .then(r => r.json());
+}
+
+function showAlert(id, msg, type='error') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<div class="alert alert-${type==='error'?'error':'success'}">${msg}</div>`;
+  setTimeout(() => { if(el) el.innerHTML = ''; }, 4000);
+}
+
+function scoreColor(s) {
+  return s >= 80 ? 'var(--success)' : s >= 60 ? 'var(--warning)' : 'var(--danger)';
+}
+
+function statusBadge(s) {
+  const cls = s==='Shortlisted'?'badge-success':s==='Rejected'?'badge-danger':'badge-warning';
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+
+// ── AUTH ──
+function switchTab(role) {
+  document.querySelectorAll('.tab-switch button').forEach((b,i) => b.classList.toggle('active', (role==='hr'&&i===0)||(role==='candidate'&&i===1)));
+  document.getElementById('login-email').value = role==='hr' ? 'hr@company.com' : 'candidate@email.com';
+  document.getElementById('login-pass').value = 'password';
+}
+
+async function doLogin() {
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Signing in...';
+  const res = await api('/login', {
+    method:'POST',
+    body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-pass').value })
+  });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (res.error) { showAlert('login-alert', res.error); return; }
+  currentUser = res.user;
+  document.getElementById('nav-username').textContent = currentUser.name;
+  document.getElementById('navbar').style.display = 'flex';
+  if (currentUser.role === 'candidate') {
+    document.querySelectorAll('.nav-links button').forEach((b,i) => b.style.display = i===3?'':'none');
+    document.getElementById('post-job-btn').style.display = 'none';
+    showPage('upload');
+  } else {
+    document.querySelectorAll('.nav-links button').forEach(b => b.style.display = '');
+    document.getElementById('post-job-btn').style.display = '';
+    showPage('dashboard');
+  }
+}
+
+async function logout() {
+  await api('/logout', { method:'POST' });
+  currentUser = null;
+  document.getElementById('navbar').style.display = 'none';
+  document.querySelectorAll('.nav-links button').forEach(b => b.style.display = '');
+  showPageDirect('login');
+}
+
+// ── NAVIGATION ──
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('nav-'+page);
+  if (btn) btn.classList.add('active');
+  if (page==='dashboard') loadDashboard();
+  if (page==='jobs') loadJobs();
+  if (page==='candidates') loadCandidates();
+  if (page==='upload') loadJobsForUpload();
+}
+function showPageDirect(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+}
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  const stats = await api('/stats');
+  document.getElementById('stat-jobs').textContent = stats.total_jobs;
+  document.getElementById('stat-open-jobs').textContent = stats.open_jobs + ' open';
+  document.getElementById('stat-apps').textContent = stats.total_applications;
+  document.getElementById('stat-short').textContent = stats.shortlisted;
+  document.getElementById('stat-score').textContent = stats.avg_score + '%';
+
+  // Recent apps
+  const apps = await api('/applications');
+  const recent = apps.slice(0, 5);
+  document.getElementById('recent-apps-body').innerHTML = recent.length ? recent.map(a => `
+    <tr>
+      <td>${a.candidate_name}</td>
+      <td>${a.job_title}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill" style="width:${a.match_score}%;background:${scoreColor(a.match_score)}"></div></div><span class="score-num">${a.match_score}%</span></div></td>
+      <td>${statusBadge(a.status)}</td>
+    </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.5rem;">No applications yet</td></tr>';
+
+  // Bar chart
+  const max = Math.max(...stats.applications_by_job.map(d=>d.count), 1);
+  document.getElementById('bar-chart').innerHTML = stats.applications_by_job.map(d => `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;">
+      <span style="width:90px;color:var(--muted);text-align:right;flex-shrink:0;">${d.title.split(' ')[0]}</span>
+      <div style="flex:1;height:22px;background:#f3f4f6;border-radius:4px;overflow:hidden;">
+        <div style="width:${(d.count/max)*100}%;height:100%;background:var(--accent);border-radius:4px;display:flex;align-items:center;padding-left:6px;color:#fff;font-size:11px;font-weight:500;">${d.count}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── JOBS ──
+async function loadJobs(filter='') {
+  const jobs = await api('/jobs');
+  allJobs = jobs;
+  renderJobs(filter);
+  // populate job filter in candidates
+  const sel = document.getElementById('cand-job');
+  sel.innerHTML = '<option value="">All Roles</option>' + jobs.map(j=>`<option value="${j.id}">${j.title}</option>`).join('');
+}
+
+function renderJobs(filter='') {
+  const list = document.getElementById('jobs-list');
+  const f = filter.toLowerCase();
+  const filtered = allJobs.filter(j => !f || j.title.toLowerCase().includes(f) || j.department.toLowerCase().includes(f));
+  list.innerHTML = filtered.map(j => `
+    <div class="job-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <h3>${j.title}</h3>
+        <span class="badge ${j.status==='Open'?'badge-success':'badge-gray'}">${j.status}</span>
+      </div>
+      <div class="job-meta"><span>📁 ${j.department}</span><span>⏱ ${j.experience||'—'}</span></div>
+      <div class="job-tags">${(j.required_skills||'').split(',').map(s=>`<span class="tag">${s.trim()}</span>`).join('')}</div>
+      <div class="job-footer">
+        <span style="font-size:12px;color:var(--muted);">${j.description||''}</span>
+        ${currentUser?.role==='hr' ? `
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm-outline" onclick="showPage('candidates')">Candidates</button>
+            ${j.status==='Open'
+              ? `<button class="btn-sm" onclick="toggleJob(${j.id},'Closed')">Close</button>`
+              : `<button class="btn-sm" onclick="toggleJob(${j.id},'Open')">Reopen</button>`}
+          </div>` : ''}
+      </div>
+    </div>`).join('') || '<p style="color:var(--muted);font-size:13px;">No jobs found.</p>';
+}
+
+function filterJobs(val) { renderJobs(val); }
+
+async function toggleJob(id, status) {
+  await api(`/jobs/${id}`, { method:'PATCH', body: JSON.stringify({ status }) });
+  loadJobs();
+}
+
+async function addJob() {
+  const title = document.getElementById('new-job-title').value.trim();
+  if (!title) { showAlert('job-alert', 'Job title is required'); return; }
+  const res = await api('/jobs', { method:'POST', body: JSON.stringify({
+    title,
+    department: document.getElementById('new-job-dept').value,
+    required_skills: document.getElementById('new-job-skills').value,
+    experience: document.getElementById('new-job-exp').value,
+    description: document.getElementById('new-job-desc').value
+  })});
+  if (res.error) { showAlert('job-alert', res.error); return; }
+  closeModal('modal-addjob');
+  ['new-job-title','new-job-skills','new-job-desc'].forEach(id => document.getElementById(id).value='');
+  loadJobs();
+}
+
+// ── CANDIDATES ──
+async function loadCandidates() {
+  const apps = await api('/applications');
+  allCandidates = apps;
+  renderCandidates();
+}
+
+function filterCandidates() {
+  const search = document.getElementById('cand-search').value.toLowerCase();
+  const jobId = document.getElementById('cand-job').value;
+  const status = document.getElementById('cand-status').value;
+  const filtered = allCandidates
+    .filter(c => !search || c.candidate_name.toLowerCase().includes(search) || (c.extracted_skills||'').toLowerCase().includes(search))
+    .filter(c => !jobId || String(c.job_id) === jobId)
+    .filter(c => !status || c.status === status);
+  renderCandidates(filtered);
+}
+
+function renderCandidates(list = allCandidates) {
+  const body = document.getElementById('candidates-body');
+  body.innerHTML = list.length ? list.map((c,i) => `
+    <tr>
+      <td style="color:var(--muted);font-family:var(--mono);">${i+1}</td>
+      <td><div style="font-weight:500;">${c.candidate_name}</div><div style="font-size:11px;color:var(--muted);">${c.candidate_email}</div></td>
+      <td>${c.job_title}</td>
+      <td>${(c.extracted_skills||'').split(',').filter(Boolean).map(s=>`<span class="tag">${s.trim()}</span>`).join(' ')}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill" style="width:${c.match_score}%;background:${scoreColor(c.match_score)}"></div></div><span class="score-num">${c.match_score}%</span></div></td>
+      <td>${statusBadge(c.status)}</td>
+      <td><button class="btn-sm" onclick="viewCandidate(${c.id})">View</button></td>
+    </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1.5rem;">No candidates found.</td></tr>';
+}
+
+function viewCandidate(id) {
+  const c = allCandidates.find(x=>x.id===id);
+  document.getElementById('modal-cand-name').textContent = c.candidate_name;
+  document.getElementById('modal-cand-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;font-size:13px;">
+      <div><span style="color:var(--muted);">Email</span><div style="font-weight:500;">${c.candidate_email}</div></div>
+      <div><span style="color:var(--muted);">Phone</span><div style="font-weight:500;">${c.phone||'—'}</div></div>
+      <div><span style="color:var(--muted);">Role Applied</span><div style="font-weight:500;">${c.job_title}</div></div>
+      <div><span style="color:var(--muted);">Status</span><div>${statusBadge(c.status)}</div></div>
+    </div>
+    <div style="margin-bottom:1rem;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">AI Match Score</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="height:10px;"><div class="score-bar-fill" style="width:${c.match_score}%;height:100%;background:${scoreColor(c.match_score)}"></div></div><span class="score-num" style="font-size:15px;">${c.match_score}%</span></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Skills Detected</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;">${(c.extracted_skills||'').split(',').filter(Boolean).map(s=>`<span class="tag">${s.trim()}</span>`).join('')||'<span style="color:var(--muted);font-size:13px;">No skills extracted</span>'}</div>
+    </div>`;
+  const btn = document.getElementById('modal-shortlist-btn');
+  btn.textContent = c.status==='Shortlisted' ? 'Reject' : 'Shortlist';
+  btn.onclick = async () => {
+    const newStatus = c.status==='Shortlisted' ? 'Rejected' : 'Shortlisted';
+    await api(`/applications/${c.id}/status`, { method:'PATCH', body: JSON.stringify({ status: newStatus }) });
+    c.status = newStatus;
+    closeModal('modal-candidate');
+    renderCandidates();
+  };
+  openModal('modal-candidate');
+}
+
+// ── UPLOAD ──
+async function loadJobsForUpload() {
+  const jobs = await api('/jobs');
+  const openJobs = jobs.filter(j => j.status === 'Open');
+  document.getElementById('up-role').innerHTML = openJobs.map(j=>`<option value="${j.id}">${j.title}</option>`).join('');
+}
+
+function uploadStep(step) {
+  if (step===2 && !document.getElementById('up-name').value.trim()) { alert('Please enter your name'); return; }
+  [1,2,3].forEach(s => {
+    document.getElementById('upload-step-'+s).style.display = s===step?'block':'none';
+    document.getElementById('step'+s).classList.toggle('done', s<=step);
+  });
+}
+
+function fileSelected(input) {
+  if (input.files[0]) {
+    document.getElementById('file-info').style.display = 'block';
+    document.getElementById('file-info').textContent = '✓ ' + input.files[0].name + ' selected';
+  }
+}
+
+async function submitApplication() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Submitting...';
+
+  const formData = new FormData();
+  formData.append('name', document.getElementById('up-name').value);
+  formData.append('email', document.getElementById('up-email').value);
+  formData.append('phone', document.getElementById('up-phone').value);
+  formData.append('job_id', document.getElementById('up-role').value);
+  const file = document.getElementById('file-input').files[0];
+  if (file) formData.append('resume', file);
+
+  const res = await fetch(API + '/apply', { method:'POST', credentials:'include', body: formData }).then(r=>r.json());
+
+  btn.disabled = false; btn.textContent = 'Submit Application →';
+
+  if (res.error) { showAlert('upload-alert', res.error); return; }
+
+  document.getElementById('done-id').textContent = res.application_id;
+  document.getElementById('done-score').textContent = res.match_score + '%';
+  document.getElementById('done-skills').innerHTML = (res.extracted_skills||[]).map(s=>`<span class="tag">${s}</span>`).join('') || '<span style="color:var(--muted);">None detected</span>';
+  uploadStep(3);
+}
+
+function resetUpload() {
+  ['up-name','up-email','up-phone'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('file-input').value='';
+  document.getElementById('file-info').style.display='none';
+  uploadStep(1);
+  loadJobsForUpload();
+}
+
+// ── MODALS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+</script>
+</body>
+</html>
